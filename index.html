@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102a43">
+<meta name="description" content="DHL attendance and salary calculator">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>DHL Attendance & Salary</title>
+<style>
+:root{font-family:system-ui,Arial,sans-serif;color:#172b4d;background:#f2f5f9}
+*{box-sizing:border-box}body{margin:0}header{background:#102a43;color:#fff;padding:18px 15px;text-align:center}
+header h1{font-size:20px;margin:0 0 4px}header p{font-size:12px;margin:0;opacity:.85}
+main{max-width:680px;margin:auto;padding:12px 12px 30px}.card{background:#fff;border-radius:13px;padding:15px;margin:12px 0;box-shadow:0 2px 10px #102a4310}
+h2{font-size:17px;margin:0 0 12px}.clock{text-align:center;font-size:29px;font-weight:750;margin:8px}
+.sub{text-align:center;color:#66788a;font-size:13px}.status{text-align:center;font-weight:700;margin:12px;color:#66788a}
+.actions,.btnrow{display:flex;gap:9px}.btn{border:0;border-radius:9px;padding:13px 10px;color:#fff;font-size:15px;font-weight:700;flex:1}
+.in{background:#218838}.out{background:#c82333}.blue{background:#1769aa}.gray{background:#596b7c}
+button:disabled{opacity:.4}.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+label{display:block;font-size:13px;color:#526579;margin:8px 0 5px}
+input,select{width:100%;padding:11px;border:1px solid #ccd6e0;border-radius:8px;font-size:15px;background:white;color:#172b4d}
+.row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #edf0f3;font-size:14px}
+.row:last-child{border:0}.value{font-weight:700;text-align:right}.big{font-size:22px;color:#218838;font-weight:800}
+.small{font-size:12px;color:#66788a;line-height:1.5}.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px;white-space:nowrap}
+th,td{padding:8px 5px;border-bottom:1px solid #e5eaf0;text-align:center}th{background:#f4f7fa}
+.btnrow{margin-top:10px}.btnrow button{border:0;border-radius:8px;padding:10px;color:#fff;background:#1769aa;flex:1}
+.btnrow .del{background:#a52a2a}.notice{background:#eef6ff;border-radius:9px;padding:10px;font-size:12px;line-height:1.5}
+</style>
+</head>
+<body>
+<header><h1>DHL Attendance & Salary</h1><p>Attendance • OT • Monthly Salary</p></header>
+<main>
+<section class="card">
+<h2>আজকের Attendance</h2><div class="clock" id="clock">--:--:--</div><div class="sub" id="today"></div>
+<div class="status" id="status">Standby</div>
+<div class="actions"><button class="btn in" id="inBtn">Punch In</button><button class="btn out" id="outBtn" disabled>Punch Out</button></div>
+<p class="small">Punch In-এর সময় থেকে ফোনের স্থানীয় সময় নেওয়া হবে। Punch Out করার আগে দিনের ধরন নির্বাচন করবে।</p>
+<label>Punch Out-এর দিনের ধরন</label>
+<select id="punchType"><option value="normal">Normal Workday</option><option value="sunday">Sunday</option><option value="ph">Public Holiday (Worked)</option></select>
+</section>
+
+<section class="card">
+<h2>Salary Settings</h2>
+<div class="grid">
+<div><label>Employee Name</label><input type="text" id="employeeName" placeholder="তোমার নাম"></div>
+<div><label>Employee ID</label><input type="text" id="employeeId" placeholder="Employee ID"></div>
+<div><label>মাস</label><input type="month" id="month"></div>
+<div><label>Basic Salary (RM)</label><input type="number" id="basic" value="1700" min="0" step=".01"></div>
+<div><label>কাজের দিন</label><input type="number" id="workdays" value="26" min="1"></div>
+<div><label>Normal Duty (ঘণ্টা)</label><input type="number" id="normalHours" value="7.5" min=".5" step=".5"></div>
+</div>
+<p class="small">সাধারণ OT 1.5× • Sunday 2× • Public Holiday প্রথম 7.5 ঘণ্টা 2×, এরপর 3×। এগুলো তোমার দেওয়া হিসাবের নিয়ম; কোম্পানির payroll policy অনুযায়ী যাচাই করবে।</p>
+<button class="btn blue" style="width:100%" id="recalc">Salary হিসাব আপডেট</button>
+</section>
+
+<section class="card">
+<h2>ম্যানুয়ালি Attendance যোগ</h2>
+<div class="grid">
+<div><label>তারিখ</label><input type="date" id="entryDate"></div>
+<div><label>দিনের ধরন</label><select id="dayType"><option value="normal">Normal Workday</option><option value="sunday">Sunday</option><option value="ph">Public Holiday (Worked)</option><option value="mc">MC</option><option value="leave">Leave / Absent</option></select></div>
+<div><label>Punch In</label><input type="time" id="manualIn"></div>
+<div><label>Punch Out</label><input type="time" id="manualOut"></div>
+</div>
+<button class="btn blue" style="width:100%;margin-top:12px" id="addManual">রেকর্ড যোগ করো</button>
+<p class="small">Normal day-তে ১ ঘণ্টা break বাদ হবে। Sunday ও Public Holiday-তে break বাদ হবে না।</p>
+</section>
+
+<section class="card">
+<h2>Salary Summary</h2>
+<div class="row"><span>Basic Salary</span><b id="sBasic">RM 1,700.00</b></div>
+<div class="row"><span>Normal OT Pay</span><b id="normalPay">RM 0.00</b></div>
+<div class="row"><span>Sunday Pay (2×)</span><b id="sunPay">RM 0.00</b></div>
+<div class="row"><span>Public Holiday Pay</span><b id="phPay">RM 0.00</b></div>
+<div class="row"><b>Gross Salary</b><b id="gross">RM 1,700.00</b></div>
+<div class="row"><span>EPF (Basic-এর 2%)</span><b id="epf">RM 34.00</b></div>
+<div class="row"><span>SOSCO (Gross-এর 1.25%)</span><b id="sosco">RM 21.25</b></div>
+<div class="row"><b>Estimated Net Salary</b><span class="big" id="net">RM 1,644.75</span></div>
+<p class="small">EPF = Basic Salary × 2%; SOSCO = Gross Salary × 1.25%। এটি আনুমানিক হিসাব, অফিসিয়াল payslip নয়।</p>
+<button class="btn blue" id="downloadPayslip" style="width:100%;margin-top:10px">Download Monthly Payslip (PDF)</button>
+</section>
+
+<section class="card">
+<h2>Attendance History</h2><div class="tablewrap"><table><thead><tr><th>Date</th><th>Type</th><th>In</th><th>Out</th><th>Paid hrs</th><th>OT hrs</th><th></th></tr></thead><tbody id="history"></tbody></table></div>
+<div class="btnrow"><button id="export">CSV Backup</button><button class="del" id="clear">সব রেকর্ড মুছো</button></div>
+</section>
+<section class="card"><h2>App Install</h2><p class="small" id="installHelp">এই অ্যাপটি HTTPS ওয়েবসাইটে প্রকাশ করার পর Chrome-এর menu থেকে “Install app” বা “Add to Home screen” বেছে নিলে ফোনে অ্যাপের মতো ব্যবহার করা যাবে।</p><button class="btn blue" id="installBtn" style="width:100%;display:none">Install App</button></section>
+</main>
+<script>
+const $=id=>document.getElementById(id), KEY='dhlAttendancePwaV1', PUNCH='dhlCurrentPunchPwa';
+let records=JSON.parse(localStorage.getItem(KEY)||'[]'), current=JSON.parse(localStorage.getItem(PUNCH)||'null'), deferredInstall=null;
+const money=n=>'RM '+Number(n).toFixed(2), iso=d=>{let x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10)};
+function persist(){localStorage.setItem(KEY,JSON.stringify(records))}
+const PROFILE_KEY='dhlSalaryProfile';
+function loadProfile(){const p=JSON.parse(localStorage.getItem(PROFILE_KEY)||'{}');$('employeeName').value=p.name||'';$('employeeId').value=p.id||'';}
+function saveProfile(){localStorage.setItem(PROFILE_KEY,JSON.stringify({name:$('employeeName').value.trim(),id:$('employeeId').value.trim()}));}
+function timeNow(){let d=new Date();$('clock').textContent=d.toLocaleTimeString();$('today').textContent=d.toLocaleDateString('en-MY',{weekday:'long',year:'numeric',month:'long',day:'numeric'});if(!$('month').value)$('month').value=iso(d).slice(0,7);if(!$('entryDate').value)$('entryDate').value=iso(d);updatePunch()}
+function updatePunch(){$('inBtn').disabled=!!current;$('outBtn').disabled=!current;$('status').textContent=current?'Working — Punch In: '+new Date(current.in).toLocaleTimeString():'Standby';$('status').style.color=current?'#218838':'#66788a'}
+function duration(i,o){let [h,m]=i.split(':').map(Number),[x,y]=o.split(':').map(Number),v=x*60+y-h*60-m;if(v<0)v+=1440;return v/60}
+function saveRecord(date,type,i,o){let total=duration(i,o),paid=(type==='sunday'||type==='ph')?total:Math.max(0,total-1);records=records.filter(r=>r.date!==date);records.push({date,type,in:i,out:o,total,paid});persist();render();calculate()}
+$('inBtn').onclick=()=>{if(current)return;current={in:new Date().toISOString()};localStorage.setItem(PUNCH,JSON.stringify(current));updatePunch()};
+$('outBtn').onclick=()=>{if(!current)return;let a=new Date(current.in),b=new Date(),type=$('punchType').value;saveRecord(iso(a),type,a.toTimeString().slice(0,5),b.toTimeString().slice(0,5));current=null;localStorage.removeItem(PUNCH);updatePunch()};
+$('addManual').onclick=()=>{let d=$('entryDate').value,t=$('dayType').value,i=$('manualIn').value,o=$('manualOut').value;if(!d){alert('তারিখ নির্বাচন করো');return}if(['normal','sunday','ph'].includes(t)&&(!i||!o)){alert('Punch In এবং Punch Out সময় দাও');return}if(['mc','leave'].includes(t)){records=records.filter(r=>r.date!==d);records.push({date:d,type:t,in:'-',out:'-',total:0,paid:0});persist();render();calculate()}else saveRecord(d,t,i,o)};
+function calculate(){let basic=+($('basic').value)||0,days=+($('workdays').value)||26,nh=+($('normalHours').value)||7.5,rate=basic/days/nh,normal=0,sun=0,ph=0;records.filter(r=>r.date.startsWith($('month').value)).forEach(r=>{if(r.type==='normal')normal+=Math.max(0,r.paid-nh)*rate*1.5;else if(r.type==='sunday')sun+=r.paid*rate*2;else if(r.type==='ph')ph+=Math.min(r.paid,nh)*rate*2+Math.max(0,r.paid-nh)*rate*3});let gross=basic+normal+sun+ph,epf=basic*.02,sosco=gross*.0125;$('sBasic').textContent=money(basic);$('normalPay').textContent=money(normal);$('sunPay').textContent=money(sun);$('phPay').textContent=money(ph);$('gross').textContent=money(gross);$('epf').textContent=money(epf);$('sosco').textContent=money(sosco);$('net').textContent=money(gross-epf-sosco)}
+function render(){let label={normal:'Normal',sunday:'Sunday',ph:'PH',mc:'MC',leave:'Leave'};$('history').innerHTML=records.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(r=>`<tr><td>${r.date}</td><td>${label[r.type]}</td><td>${r.in}</td><td>${r.out}</td><td>${r.paid.toFixed(2)}</td><td>${Math.max(0,r.paid-(r.type==='normal'?(+($('normalHours').value)||7.5):0)).toFixed(2)}</td><td><button data-date="${r.date}" class="delrow" style="border:0;background:#c82333;color:white;border-radius:5px;padding:5px">×</button></td></tr>`).join('');document.querySelectorAll('.delrow').forEach(b=>b.onclick=()=>{records=records.filter(r=>r.date!==b.dataset.date);persist();render();calculate()})}
+
+function pdfEscape(s){return String(s).replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)').replace(/[^\x20-\x7E]/g,'?')}
+function buildPdf(lines){
+  const safe=lines.map(pdfEscape);
+  const chunks=[];let page=[];
+  safe.forEach(line=>{if(page.length>=45){chunks.push(page);page=[]}page.push(line)});
+  if(page.length)chunks.push(page);
+  const objects=[];const add=o=>(objects.push(o),objects.length);
+  const catalogId=add('');const pagesId=add('');
+  const fontId=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+  const pageIds=[];
+  chunks.forEach(linesOnPage=>{
+    let stream='BT\n/F1 10 Tf\n50 790 Td\n14 TL\n';
+    linesOnPage.forEach((line,i)=>{if(i)stream+='T*\n';stream+='('+line+') Tj\n'});
+    stream+='ET';
+    const contentId=add('<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream');
+    const pageId=add('<< /Type /Page /Parent '+pagesId+' 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 '+fontId+' 0 R >> >> /Contents '+contentId+' 0 R >>');
+    pageIds.push(pageId);
+  });
+  objects[catalogId-1]='<< /Type /Catalog /Pages '+pagesId+' 0 R >>';
+  objects[pagesId-1]='<< /Type /Pages /Kids ['+pageIds.map(x=>x+' 0 R').join(' ')+'] /Count '+pageIds.length+' >>';
+  let pdf='%PDF-1.4\n', offsets=[0];
+  objects.forEach((obj,i)=>{offsets.push(pdf.length);pdf+=(i+1)+' 0 obj\n'+obj+'\nendobj\n'});
+  const xref=pdf.length;pdf+='xref\n0 '+(objects.length+1)+'\n0000000000 65535 f \n';
+  offsets.slice(1).forEach(o=>pdf+=String(o).padStart(10,'0')+' 00000 n \n');
+  pdf+='trailer\n<< /Size '+(objects.length+1)+' /Root '+catalogId+' 0 R >>\nstartxref\n'+xref+'\n%%EOF';
+  return new Blob([pdf],{type:'application/pdf'});
+}
+function downloadPayslip(){
+  calculate();
+  const month=$('month').value||'Selected month';
+  const basic=+($('basic').value)||0,days=+($('workdays').value)||26,nh=+($('normalHours').value)||7.5,rate=basic/days/nh;
+  let normal=0,sun=0,ph=0,normalOt=0,sunHours=0,phHours=0,workedDays=0;
+  const monthRows=records.filter(r=>r.date.startsWith(month)).sort((a,b)=>a.date.localeCompare(b.date));
+  monthRows.forEach(r=>{
+    if(r.type==='normal'){let ot=Math.max(0,r.paid-nh);normalOt+=ot;normal+=ot*rate*1.5;if(r.paid>0)workedDays++}
+    else if(r.type==='sunday'){sunHours+=r.paid;sun+=r.paid*rate*2;if(r.paid>0)workedDays++}
+    else if(r.type==='ph'){phHours+=r.paid;ph+=Math.min(r.paid,nh)*rate*2+Math.max(0,r.paid-nh)*rate*3;if(r.paid>0)workedDays++}
+  });
+  const gross=basic+normal+sun+ph,epf=basic*.02,sosco=gross*.0125,net=gross-epf-sosco;
+  const mLabel=month?new Date(month+'-01T00:00:00').toLocaleDateString('en-MY',{month:'long',year:'numeric'}):'Selected month';
+  const empName=$('employeeName').value.trim()||'Not provided';
+  const empId=$('employeeId').value.trim()||'Not provided';
+  const lines=[
+    'DHL SUPPLY CHAIN - PERSONAL SALARY STATEMENT',
+    'MONTHLY PAYSLIP / ESTIMATED',
+    'Employee name: '+empName,
+    'Employee ID: '+empId,
+    'Pay period: '+mLabel,
+    'Generated: '+new Date().toLocaleString('en-MY'),
+    '-----------------------------------------------',
+    'ATTENDANCE SUMMARY',
+    'Recorded entries: '+monthRows.length,
+    'Worked days: '+workedDays,
+    'Normal OT hours: '+normalOt.toFixed(2),
+    'Sunday hours: '+sunHours.toFixed(2),
+    'Public Holiday hours: '+phHours.toFixed(2),
+    '-----------------------------------------------',
+    'EARNINGS',
+    'Basic salary: RM '+basic.toFixed(2),
+    'Normal OT pay (1.5x): RM '+normal.toFixed(2),
+    'Sunday pay (2x): RM '+sun.toFixed(2),
+    'Public Holiday pay: RM '+ph.toFixed(2),
+    'GROSS SALARY: RM '+gross.toFixed(2),
+    '-----------------------------------------------',
+    'DEDUCTIONS',
+    'EPF (2% of basic salary): RM '+epf.toFixed(2),
+    'SOSCO (1.25% of gross salary): RM '+sosco.toFixed(2),
+    'TOTAL DEDUCTIONS: RM '+(epf+sosco).toFixed(2),
+    '-----------------------------------------------',
+    'ESTIMATED NET SALARY: RM '+net.toFixed(2),
+    '',
+    'Calculation based on user-provided rates and attendance records.',
+    'This is an estimated personal record, not an official employer payslip.'
+  ];
+  const blob=buildPdf(lines),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='DHL_Payslip_'+(month||'month')+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+$('downloadPayslip').onclick=downloadPayslip;
+
+$('recalc').onclick=calculate;$('month').onchange=calculate;
+['employeeName','employeeId'].forEach(id=>$(id).addEventListener('input',saveProfile));
+['basic','workdays','normalHours'].forEach(id=>$(id).addEventListener('input',()=>{render();calculate()}));
+$('clear').onclick=()=>{if(confirm('সব Attendance রেকর্ড মুছে ফেলবে?')){records=[];persist();render();calculate()}};
+$('export').onclick=()=>{let csv='Date,Type,In,Out,Total Hours,Paid Hours\n'+records.map(r=>[r.date,r.type,r.in,r.out,r.total,r.paid].join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='DHL_Attendance_Backup.csv';a.click();URL.revokeObjectURL(a.href)};
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('installBtn').style.display='block'});$('installBtn').onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$('installBtn').style.display='none'};
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+loadProfile();timeNow();setInterval(timeNow,1000);render();calculate();
+</script>
+</body></html>
